@@ -225,9 +225,9 @@ function secretView(){
   const m=/^#s-([0-9a-f]+)-([0-9a-f]+)$/.exec(location.hash);
   if(!m)return false;
   let a,b;try{a=unhex(m[1]);b=unhex(m[2]);}catch(e){return false;}
-  document.querySelector('main').innerHTML=`<div class="wrap" style="max-width:520px"><div class="tag" style="padding:34px 26px 26px 46px"><div class="from">Amigo invisible</div><div class="name">Hola, ${esc(a)}</div><p style="margin:0 0 14px">Asegúrate de que nadie mira tu pantalla.</p><div class="to hidden" id="secretTo" style="font-size:22px;min-height:36px"></div><div class="row"><button type="button" id="secretBtn">Destapar a quién regalo</button></div></div></div>`;
-  document.querySelector('header p').textContent='Este enlace es solo para ti.';
-  $('secretBtn').addEventListener('click',()=>{const el=$('secretTo');el.textContent='Te toca regalar a '+b+' 🎁';el.classList.remove('hidden');el.classList.add('reveal-anim');$('secretBtn').hidden=true;});
+  document.querySelector('main').innerHTML=`<div class="wrap" style="max-width:520px"><div class="tag" style="padding:34px 26px 26px 46px"><div class="from">Père Noël secret</div><div class="name">Bonjour, ${esc(a)}</div><p style="margin:0 0 14px">Assure-toi que personne ne regarde ton écran.</p><div class="to hidden" id="secretTo" style="font-size:22px;min-height:36px"></div><div class="row"><button type="button" id="secretBtn">Découvrir à qui j’offre un cadeau</button></div></div></div>`;
+  document.documentElement.lang='fr';document.title='Père Noël secret';document.querySelector('header h1').textContent='Tirage au sort du Père Noël secret';document.querySelector('header p').textContent='Ce lien est rien que pour toi.';
+  $('secretBtn').addEventListener('click',()=>{const el=$('secretTo');el.textContent='Tu offres un cadeau à '+b+' 🎁';el.classList.remove('hidden');el.classList.add('reveal-anim');$('secretBtn').hidden=true;});
   return true;
 }
 if(!secretView())render();
