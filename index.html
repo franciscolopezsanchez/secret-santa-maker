@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sorteo amigo invisible</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: festivo pero ordenado, una herramienta que se usa en la mesa de la cena
+   IDEA: etiquetas de regalo atadas con cordel
+   PICTURE: la propia herramienta; los resultados son etiquetas que se dan la vuelta
+   COLOUR and TYPE: rojo navideño dominante, verde abeto de apoyo, oro como acento; Young Serif + Figtree
+   LAYOUT: banda roja con título, columna de pasos (personas, reglas, sorteo) y resultados en rejilla */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f2a20);--ink:light-dark(#1c1a19,#f4efe6);--soft:light-dark(#6b625c,#b9c7bf);
+--red:#b3202a;--pine:light-dark(#1f5c43,#5fbf94);--gold:#d9a52b;--line:light-dark(#e7e0d8,#24473a);
+--card:light-dark(#fbf7f2,#163a2c);--tag:light-dark(#fff6e3,#21493a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+header{background:var(--red);color:#fff;position:relative;overflow:hidden}
+header h1{font:400 clamp(32px,5vw,50px)/1.05 "Young Serif",Georgia,serif;margin:0 0 10px;text-wrap:balance}
+header p{margin:0;max-width:60ch;opacity:.92}
+header svg{position:absolute;right:-20px;top:-10px;width:260px;height:200px;opacity:.18}
+h2{font:400 24px/1.2 "Young Serif",Georgia,serif;margin:0 0 6px}
+.step{background:var(--card);border-radius:14px;padding:22px;margin-bottom:18px}
+.hint{color:var(--soft);font-size:14px;margin:0 0 14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+input[type=text],select{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input[type=text]{flex:1 1 200px}
+select{flex:1 1 150px}
+button{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:10px;border:0;cursor:pointer;background:var(--pine);color:#fff}
+button.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+button.big{background:var(--red);font-size:18px;padding:12px 26px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--bg);border:1.5px solid var(--line);border-radius:999px;padding:4px 4px 4px 14px;font-weight:600}
+.chip button{min-height:32px;width:32px;padding:0;border-radius:50%;background:transparent;color:var(--soft);font-size:18px}
+.rules{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px}
+.rules li{display:flex;align-items:center;gap:10px;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:6px 6px 6px 14px}
+.rules li span{flex:1}
+.must{color:var(--pine);font-weight:700}.not{color:var(--red);font-weight:700}
+:root[data-theme=dark] .not{color:#ff8a8a}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .not{color:#ff8a8a}}
+label.check{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+label.check input{width:20px;height:20px;accent-color:var(--pine)}
+.msg{margin-top:12px;font-weight:600}
+.msg.err{color:var(--red)}
+.empty{color:var(--soft);font-style:italic;margin:10px 0 0}
+#results{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:16px;margin-top:18px}
+.tag{position:relative;background:var(--tag);border-radius:8px 18px 18px 8px;padding:22px 18px 16px 34px;border:1.5px solid var(--line)}
+.tag::before{content:"";position:absolute;left:12px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--bg);border:2px solid var(--gold)}
+.tag .from{font-size:13px;color:var(--soft)}
+.tag .name{font:400 22px/1.2 "Young Serif",Georgia,serif;margin:2px 0 10px}
+.tag .to{font-weight:700;min-height:28px;color:var(--pine)}
+.tag .to.hidden{color:transparent;background:repeating-linear-gradient(45deg,var(--line) 0 6px,transparent 6px 12px);border-radius:6px}
+.tag .row{gap:6px;margin-top:10px}
+.tag button{min-height:40px;padding:6px 12px;font-size:14px}
+.reveal-anim{animation:pop .35s ease}
+@keyframes pop{from{transform:rotateX(90deg)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.reveal-anim{animation:none}}
+.sample{font-size:13px;color:var(--soft);margin-top:8px}
+@media(max-width:600px){.step{padding:16px}}
+</style>
+</head>
+<body>
+<header class="band">
+  <svg viewBox="0 0 260 200" aria-hidden="true"><g fill="#fff"><rect x="40" y="70" width="110" height="100" rx="6"/><rect x="30" y="50" width="130" height="28" rx="5"/><rect x="88" y="50" width="14" height="120" fill="#b3202a"/><circle cx="200" cy="60" r="30"/><circle cx="215" cy="150" r="18"/></g></svg>
+  <div class="wrap">
+    <h1>Sorteo de amigo invisible con reglas</h1>
+    <p>Añade a los participantes, fija quién le tiene que tocar a quién (o quién no) y sortea. Cada persona destapa solo su etiqueta.</p>
+  </div>
+</header>
+
+<main class="band"><div class="wrap">
+  <section class="step">
+    <h2>1. Participantes</h2>
+    <p class="hint">Escribe un nombre y pulsa Enter. Puedes pegar varios separados por comas.</p>
+    <form id="addForm" class="row">
+      <input type="text" id="nameIn" placeholder="Nombre" aria-label="Nombre del participante" autocomplete="off">
+      <button type="submit">Añadir</button>
+    </form>
+    <div class="chips" id="chips"></div>
+    <p class="sample" id="sampleNote">Nombres de ejemplo: bórralos y pon los vuestros.</p>
+  </section>
+
+  <section class="step">
+    <h2>2. Reglas</h2>
+    <p class="hint">“Tiene que regalar a” fija el emparejamiento; “no puede regalar a” lo prohíbe (útil para parejas).</p>
+    <form id="ruleForm" class="row">
+      <select id="ruleA" aria-label="Quién regala"></select>
+      <select id="ruleType" aria-label="Tipo de regla">
+        <option value="must">tiene que regalar a</option>
+        <option value="not">no puede regalar a</option>
+      </select>
+      <select id="ruleB" aria-label="A quién"></select>
+      <button type="submit">Añadir regla</button>
+    </form>
+    <ul class="rules" id="rules"></ul>
+    <label class="check"><input type="checkbox" id="noRecip"> Evitar que dos personas se regalen mutuamente</label>
+    <div class="msg err" id="ruleMsg" role="alert"></div>
+  </section>
+
+  <section class="step">
+    <h2>3. Sorteo</h2>
+    <p class="hint">Nadie ve los resultados aquí, tampoco tú. Tras sortear, copia y envía a cada persona su enlace secreto por WhatsApp o email.</p>
+    <div class="row">
+      <button class="big" id="drawBtn">Sortear</button>
+    </div>
+    <div class="msg" id="drawMsg" role="status"></div>
+    <div id="results"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let state={people:['Ana','Luis','Marta','Pablo','Sara','Jorge'],rules:[{a:'Ana',t:'must',b:'Pablo'},{a:'Luis',t:'not',b:'Marta'}],noRecip:false,sample:true};
+let result=null;
+try{const s=JSON.parse(localStorage.getItem('ai-sorteo')||'null');if(s&&Array.isArray(s.people))state=s;}catch(e){}
+const save=()=>{try{localStorage.setItem('ai-sorteo',JSON.stringify(state))}catch(e){}};
+
+function render(){
+  $('chips').innerHTML=state.people.map((p,i)=>`<span class="chip">${esc(p)}<button type="button" data-del="${i}" aria-label="Quitar ${esc(p)}">×</button></span>`).join('')||'<p class="empty">Aún no hay nadie.</p>';
+  $('sampleNote').hidden=!state.sample;
+  const opts=state.people.map(p=>`<option>${esc(p)}</option>`).join('');
+  const a=$('ruleA').value,b=$('ruleB').value;
+  $('ruleA').innerHTML=opts;$('ruleB').innerHTML=opts;
+  if(state.people.includes(a))$('ruleA').value=a;
+  if(state.people.includes(b))$('ruleB').value=b;else if(state.people.length>1)$('ruleB').selectedIndex=1;
+  $('rules').innerHTML=state.rules.map((r,i)=>`<li><span><b>${esc(r.a)}</b> <span class="${r.t}">${r.t==='must'?'tiene que regalar a':'no puede regalar a'}</span> <b>${esc(r.b)}</b></span><button type="button" class="ghost" data-rdel="${i}" aria-label="Quitar regla">Quitar</button></li>`).join('')||'<li class="empty" style="border:0;background:none;padding:0">Sin reglas: sorteo totalmente aleatorio.</li>';
+  $('noRecip').checked=!!state.noRecip;
+  save();
+}
+
+$('addForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const names=$('nameIn').value.split(',').map(s=>s.trim()).filter(Boolean);
+  if(state.sample&&names.length){state.people=[];state.rules=[];state.sample=false;}
+  for(const n of names){if(!state.people.some(p=>p.toLowerCase()===n.toLowerCase()))state.people.push(n);}
+  $('nameIn').value='';clearResults();render();$('nameIn').focus();
+});
+$('chips').addEventListener('click',e=>{
+  const i=e.target.dataset.del;if(i===undefined)return;
+  const n=state.people[i];state.people.splice(i,1);
+  state.rules=state.rules.filter(r=>r.a!==n&&r.b!==n);state.sample=false;clearResults();render();
+});
+$('ruleForm').addEventListener('submit',e=>{
+  e.preventDefault();$('ruleMsg').textContent='';
+  const r={a:$('ruleA').value,t:$('ruleType').value,b:$('ruleB').value};
+  if(!r.a||!r.b)return;
+  if(r.a===r.b){$('ruleMsg').textContent='Una persona no puede regalarse a sí misma.';return;}
+  if(r.t==='must'){
+    const c=state.rules.find(x=>x.t==='must'&&(x.a===r.a||x.b===r.b));
+    if(c){$('ruleMsg').textContent=c.a===r.a?`${r.a} ya tiene asignado a ${c.b}.`:`A ${r.b} ya le regala ${c.a}.`;return;}
+    if(state.rules.some(x=>x.t==='not'&&x.a===r.a&&x.b===r.b)){$('ruleMsg').textContent='Esa regla contradice una prohibición existente.';return;}
+  }else if(state.rules.some(x=>x.t==='must'&&x.a===r.a&&x.b===r.b)){$('ruleMsg').textContent='Esa regla contradice una asignación fija.';return;}
+  if(state.rules.some(x=>x.a===r.a&&x.b===r.b&&x.t===r.t))return;
+  state.rules.push(r);state.sample=false;clearResults();render();
+});
+$('rules').addEventListener('click',e=>{const i=e.target.dataset.rdel;if(i===undefined)return;state.rules.splice(i,1);clearResults();render();});
+$('noRecip').addEventListener('change',e=>{state.noRecip=e.target.checked;clearResults();render();});
+
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+
+function solve(){
+  const P=state.people,must={},not={};
+  P.forEach(p=>not[p]=new Set([p]));
+  for(const r of state.rules){if(r.t==='must')must[r.a]=r.b;else not[r.a].add(r.b);}
+  const givers=[...P.filter(p=>must[p]),...shuffle(P.filter(p=>!must[p]))];
+  const used=new Set(),out={};let steps=0;
+  function go(i){
+    if(++steps>200000)return false;
+    if(i===givers.length)return true;
+    const g=givers[i];
+    const cands=must[g]?[must[g]]:shuffle(P);
+    for(const c of cands){
+      if(used.has(c)||not[g].has(c))continue;
+      if(state.noRecip&&out[c]===g)continue;
+      used.add(c);out[g]=c;
+      if(go(i+1))return true;
+      used.delete(c);delete out[g];
+    }
+    return false;
+  }
+  return go(0)?out:null;
+}
+
+function clearResults(){result=null;$('results').innerHTML='';$('drawMsg').textContent='';}
+const KEY=[83,97,110,116,97,49,55];
+const hex=s=>[...new TextEncoder().encode(s)].map((b,i)=>(b^KEY[i%KEY.length]).toString(16).padStart(2,'0')).join('');
+const unhex=h=>new TextDecoder().decode(new Uint8Array((h.match(/../g)||[]).map((x,i)=>parseInt(x,16)^KEY[i%KEY.length])));
+const encode=(a,b)=>'s-'+hex(a)+'-'+hex(b);
+
+$('drawBtn').addEventListener('click',()=>{
+  $('drawMsg').classList.remove('err');
+  if(state.people.length<3){$('drawMsg').classList.add('err');$('drawMsg').textContent='Hacen falta al menos 3 participantes.';return;}
+  result=solve();
+  if(!result){$('drawMsg').classList.add('err');$('drawMsg').textContent='Con estas reglas no hay ningún reparto posible. Quita alguna restricción y vuelve a probar.';$('results').innerHTML='';return;}
+  $('drawMsg').textContent='¡Hecho! Copia el enlace de cada persona y envíaselo. Si vuelves a sortear, los enlaces anteriores dejan de valer para este reparto.';
+  $('results').innerHTML=state.people.map((p,i)=>`<div class="tag"><div class="from">Enlace secreto de</div><div class="name">${esc(p)}</div><div class="to hidden"></div><div class="row"><button type="button" data-copy="${i}">Copiar enlace</button></div></div>`).join('');
+});
+
+$('results').addEventListener('click',async e=>{
+  const cp=e.target.dataset.copy;
+  if(cp===undefined)return;
+  const base=location.href.split('#')[0];
+  const p=state.people[cp];
+  await copy(base+'#'+encode(p,result[p]),e.target);
+});
+
+
+async function copy(text,btn){
+  const old=btn.textContent;
+  try{await navigator.clipboard.writeText(text);btn.textContent='Copiado';}catch(err){btn.textContent='No se pudo copiar';}
+  setTimeout(()=>btn.textContent=old,1600);
+}
+
+
+function secretView(){
+  const m=/^#s-([0-9a-f]+)-([0-9a-f]+)$/.exec(location.hash);
+  if(!m)return false;
+  let a,b;try{a=unhex(m[1]);b=unhex(m[2]);}catch(e){return false;}
+  document.querySelector('main').innerHTML=`<div class="wrap" style="max-width:520px"><div class="tag" style="padding:34px 26px 26px 46px"><div class="from">Amigo invisible</div><div class="name">Hola, ${esc(a)}</div><p style="margin:0 0 14px">Asegúrate de que nadie mira tu pantalla.</p><div class="to hidden" id="secretTo" style="font-size:22px;min-height:36px"></div><div class="row"><button type="button" id="secretBtn">Destapar a quién regalo</button></div></div></div>`;
+  document.querySelector('header p').textContent='Este enlace es solo para ti.';
+  $('secretBtn').addEventListener('click',()=>{const el=$('secretTo');el.textContent='Te toca regalar a '+b+' 🎁';el.classList.remove('hidden');el.classList.add('reveal-anim');$('secretBtn').hidden=true;});
+  return true;
+}
+if(!secretView())render();
+window.addEventListener('hashchange',()=>location.reload());
+}
+</script>
+</body>
+</html>
